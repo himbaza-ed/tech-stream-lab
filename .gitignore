@@ -16,3 +16,7 @@ terraform.rc
 # Local environment
 .env
 .venv/
+
+# Orca tooling
+.worktreeinclude
+orca.yaml

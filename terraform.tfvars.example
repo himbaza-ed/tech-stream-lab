@@ -1,0 +1,12 @@
+# Example variable values. Copy this file to terraform.tfvars and fill in real values:
+#   cp terraform.tfvars.example terraform.tfvars
+# terraform.tfvars is gitignored and must not be committed.
+
+# Project name, applied to every resource as the Project tag (defaults to "tech-stream-lab").
+project_name = "tech-stream-lab"
+
+# AWS region to deploy into.
+aws_region = "us-east-1"
+
+# Cost center, applied to every resource as the CostCenter tag.
+cost_center = "CHANGE-ME"
