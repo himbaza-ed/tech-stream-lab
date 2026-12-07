@@ -25,6 +25,7 @@ module "webapp" {
   vpc_id            = module.vpc.vpc_id
   public_subnet_ids = module.vpc.public_subnet_ids
 
+  app_source            = file("${path.module}/../app/app.py")
   allowed_ingress_cidrs = var.allowed_ingress_cidrs
   chaos_token           = var.chaos_token
 

@@ -8,7 +8,7 @@ locals {
   user_data = templatefile("${path.module}/files/user_data.sh.tftpl", {
     app_port    = local.app_port
     chaos_token = var.chaos_token
-    app_py_b64  = base64encode(file("${path.module}/files/app.py"))
+    app_py_b64  = base64encode(var.app_source)
     cwagent_config_b64 = base64encode(templatefile("${path.module}/files/cloudwatch-agent.json.tftpl", {
       log_group_name = local.log_group_name
     }))

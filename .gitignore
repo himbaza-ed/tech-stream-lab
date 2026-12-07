@@ -20,3 +20,6 @@ terraform.rc
 # Orca tooling
 .worktreeinclude
 orca.yaml
+
+# Local assistant instructions, not part of the submission
+CLAUDE.md

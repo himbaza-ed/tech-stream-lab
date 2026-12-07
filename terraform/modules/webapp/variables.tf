@@ -33,6 +33,11 @@ variable "allowed_ingress_cidrs" {
   }
 }
 
+variable "app_source" {
+  description = "Source code of the web server (a Python 3 script), installed on each instance as /opt/techstream/app.py. The root passes app/app.py."
+  type        = string
+}
+
 variable "chaos_token" {
   description = "Shared secret the chaos script sends in the X-Chaos-Token header to use the app's fault-injection endpoints. Letters, digits, hyphen and underscore, 16 characters or more. It is written to the instance's user data and to Terraform state, so use a throwaway value."
   type        = string

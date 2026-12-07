@@ -18,10 +18,10 @@ ASG out*", and scaling out needs a group to scale.
 | `aws_cloudwatch_log_group` | `/<name>/app`, receives the app's JSON request log |
 
 On each instance, `user_data` installs the CloudWatch agent, creates a `techstream` system user,
-installs `files/app.py` as the `techstream-app` systemd service, and starts the agent with
+installs the app (`app_source`) as the `techstream-app` systemd service, and starts the agent with
 `files/cloudwatch-agent.json.tftpl`. Nothing needs to be built or uploaded first.
 
-## The buggy web server (`files/app.py`)
+## The buggy web server (`app/app.py` at the repo root)
 
 Python standard library only. One JSON line per request is written to
 `/var/log/techstream-app/app.log` and shipped to the log group.
