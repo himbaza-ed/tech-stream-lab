@@ -1,0 +1,33 @@
+# Example variable values. Copy this file to terraform.tfvars and fill in real values:
+#   cp terraform.tfvars.example terraform.tfvars
+# terraform.tfvars is gitignored and must not be committed.
+
+# Project name, applied to every resource as the Project tag (defaults to "tech-stream-lab").
+# Also prefixes resource names, so keep it to 28 characters of letters, digits and hyphens.
+project_name = "tech-stream-lab"
+
+# AWS region to deploy into.
+aws_region = "us-east-1"
+
+# Cost center, applied to every resource as the CostCenter tag.
+cost_center = "CHANGE-ME"
+
+# IPv4 CIDR block of the VPC (default 10.50.0.0/16).
+# vpc_cidr_block = "10.50.0.0/16"
+
+# Who may reach the load balancer on port 80. Required, no default: use your own public IP
+# as a /32 (for example the output of `curl https://checkip.amazonaws.com`, plus "/32").
+# Avoid 0.0.0.0/0: the app is deliberately buggy and has fault-injection endpoints.
+allowed_ingress_cidrs = ["CHANGE-ME/32"]
+
+# Secret for the web app's fault-injection endpoints, sent by the chaos script in the
+# X-Chaos-Token header. 16+ characters of letters, digits, "-" or "_". Generate one with:
+#   openssl rand -hex 24
+# It lands in the instances' user data and in Terraform state, so use a throwaway value.
+chaos_token = "CHANGE-ME"
+
+# Web server sizing (defaults shown).
+# instance_type        = "t3.micro"
+# asg_min_size         = 2
+# asg_desired_capacity = 2
+# asg_max_size         = 4   # ceiling for the scale-out remediation
