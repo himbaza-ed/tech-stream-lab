@@ -16,3 +16,22 @@ output "log_group_name" {
   description = "CloudWatch log group holding the application's JSON request log."
   value       = module.webapp.log_group_name
 }
+
+################################################################################
+# Monitoring and remediation
+################################################################################
+
+output "dashboard_url" {
+  description = "Console URL of the Golden Signals dashboard."
+  value       = module.monitoring.dashboard_url
+}
+
+output "alarm_name" {
+  description = "Name of the error-rate alarm."
+  value       = module.monitoring.alarm_name
+}
+
+output "remediation_function_name" {
+  description = "Name of the remediation Lambda function."
+  value       = module.monitoring.remediation_function_name
+}

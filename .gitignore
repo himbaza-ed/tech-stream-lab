@@ -23,3 +23,6 @@ orca.yaml
 
 # Local assistant instructions, not part of the submission
 CLAUDE.md
+.terraform.lock.hcl
+remediate.zip
+__pycache__/

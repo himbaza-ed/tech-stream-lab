@@ -6,9 +6,7 @@ Renders docs/diagrams/architecture.png. Needs Graphviz (`dot` on PATH) and the
     pip install diagrams
     python docs/diagrams/architecture.py
 
-Solid nodes are what the Terraform builds today. Dashed grey nodes are the
-remaining parts of the brief (alarm, EventBridge, remediation, DevOps Guru);
-move them into the solid clusters as they are built.
+Every node is a resource the Terraform builds; keep it in step with the modules.
 """
 
 from pathlib import Path
@@ -39,11 +37,11 @@ node_attr = {"fontsize": "12", "fontname": "Helvetica"}
 VPC = {**cluster_attr, "bgcolor": "#EEF5FB", "pencolor": "#147EBA"}
 SUBNET = {**cluster_attr, "bgcolor": "#F7FBFE", "pencolor": "#7AA7C7", "style": "dashed"}
 MONITOR = {**cluster_attr, "bgcolor": "#FFF6E9", "pencolor": "#ED7100"}
-PLANNED = {**cluster_attr, "bgcolor": "#F5F5F5", "pencolor": "#9D9D9D", "style": "dashed"}
+HEAL = {**cluster_attr, "bgcolor": "#FDEEF3", "pencolor": "#C7255C"}
 
 data = Edge(color="#147EBA")
 telemetry = Edge(color="#ED7100", style="dotted")
-planned = Edge(color="#9D9D9D", style="dashed")
+heal = Edge(color="#C7255C")
 
 with Diagram(
     "TechStream: self-healing monitoring stack",
@@ -75,7 +73,7 @@ with Diagram(
         agent_metrics = Cloudwatch("CWAgent\nmemory, disk\n+ EC2 CPU")
         logs = CloudwatchLogs("Log group /<name>/app\nJSON request log")
 
-    with Cluster("Not built yet", graph_attr=PLANNED):
+    with Cluster("Detect, remediate, analyse", graph_attr=HEAL):
         dashboard = Cloudwatch("Golden Signals\ndashboard")
         alarm = CloudwatchAlarm("Alarm\nerror rate > 5%")
         rule = Eventbridge("EventBridge rule")
@@ -92,9 +90,9 @@ with Diagram(
     alb >> telemetry >> alb_metrics
     asg >> telemetry >> alb_metrics
 
-    alb_metrics >> planned >> dashboard
-    agent_metrics >> planned >> dashboard
-    alb_metrics >> planned >> alarm >> planned >> rule >> planned >> fix
-    fix >> planned >> asg
-    fix >> planned >> ssm >> planned >> web[0]
-    alb_metrics >> planned >> guru
+    alb_metrics >> heal >> dashboard
+    agent_metrics >> heal >> dashboard
+    alb_metrics >> heal >> alarm >> heal >> rule >> heal >> fix
+    fix >> heal >> asg
+    fix >> heal >> ssm >> heal >> web[0]
+    alb_metrics >> heal >> guru
