@@ -14,7 +14,8 @@ Standard library only. Needs the load balancer address and the chaos token:
 
 Why it calls the endpoint many times: faults live on one instance, and the load
 balancer picks the instance for each call. The script keeps calling until it has
-reached every instance (--instances) or gives up after --attempts calls.
+reached at least --instances instances and no new one has shown up for a while (so instances
+added by the scale-out are covered), or gives up after --attempts calls.
 
 Why `errors` and `latency` then send traffic: the error-rate alarm needs requests
 to measure. The script sends --rps requests a second to /work for --duration
@@ -50,17 +51,30 @@ def call(base, path, token, method="GET", timeout=10):
         return status, None
 
 
+SETTLE_CALLS = 15
+
+
 def reach_every_instance(base, token, path, method, expected, attempts):
-    """Call `path` until `expected` distinct instances have answered. Returns {host: body}."""
+    """Call `path` until every instance has answered. Returns {host: body}.
+
+    `expected` is a floor, not a ceiling: after reaching it the script keeps going
+    until SETTLE_CALLS calls in a row show no new host, so instances added by the
+    remediation's scale-out are not missed.
+    """
     seen = {}
+    quiet = 0
     for _ in range(attempts):
         status, body = call(base, path, token, method)
         if status == 403:
             sys.exit("403 from the server: the chaos token is wrong.")
         if status == 200 and body and "host" in body:
+            new = body["host"] not in seen
             seen[body["host"]] = body
-            if len(seen) >= expected:
+            quiet = 0 if new else quiet + 1
+            if len(seen) >= expected and quiet >= SETTLE_CALLS:
                 break
+        else:
+            quiet += 1
         time.sleep(0.1)
     return seen
 
@@ -101,7 +115,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--alb", default=os.environ.get("ALB_DNS_NAME"), help="load balancer DNS name (env ALB_DNS_NAME)")
     parser.add_argument("--token", default=os.environ.get("CHAOS_TOKEN"), help="chaos token (env CHAOS_TOKEN)")
-    parser.add_argument("--instances", type=int, default=2, help="how many instances to reach (default 2)")
+    parser.add_argument("--instances", type=int, default=2, help="minimum number of instances to reach (default 2); it keeps going until no new instance shows up")
     parser.add_argument("--attempts", type=int, default=60, help="max calls spent reaching every instance (default 60)")
     sub = parser.add_subparsers(dest="cmd", required=True)
 

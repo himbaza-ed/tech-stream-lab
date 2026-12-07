@@ -79,6 +79,11 @@ def _reset_faults():
 
 def _start_cpu_burn(seconds, workers):
     with _lock:
+        # Replace any burn already running. Repeated calls (the chaos script keeps
+        # calling until it has reached every instance) must not stack workers.
+        for proc in _cpu_procs:
+            proc.kill()
+        _cpu_procs.clear()
         for _ in range(workers):
             # Each worker stops itself at the deadline; /chaos/reset and a service
             # restart (which kills the whole cgroup) end them early.

@@ -8,11 +8,18 @@ locals {
   user_data = templatefile("${path.module}/files/user_data.sh.tftpl", {
     app_port    = local.app_port
     chaos_token = var.chaos_token
-    app_py_b64  = base64encode(var.app_source)
+    app_py_b64  = base64gzip(var.app_source)
     cwagent_config_b64 = base64encode(templatefile("${path.module}/files/cloudwatch-agent.json.tftpl", {
       log_group_name = local.log_group_name
     }))
   })
+}
+
+check "user_data_size" {
+  assert {
+    condition     = length(local.user_data) < 15000
+    error_message = "Rendered user data is ${length(local.user_data)} bytes; EC2 allows 16384. Ship the app another way (S3 or SSM Parameter Store) before it grows further."
+  }
 }
 
 # Latest Amazon Linux 2023, resolved from the public SSM parameter when Terraform

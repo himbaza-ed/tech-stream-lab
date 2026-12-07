@@ -44,31 +44,46 @@ def handler(event, context):
     in_service = [i["InstanceId"] for i in group["Instances"] if i["LifecycleState"] == "InService"]
     result = {"asg": ASG_NAME, "in_service": in_service}
 
+    # Each action runs on its own: if the restart fails (for example an instance
+    # that is InService in the ASG but not yet registered with SSM), the scale-out
+    # still happens. Failures are re-raised at the end so they are not silent.
+    failures = []
+
     if "restart" in ACTIONS:
-        if in_service:
-            response = ssm.send_command(
-                InstanceIds=in_service[:50],
-                DocumentName="AWS-RunShellScript",
-                Comment=f"self-healing: restart {SERVICE_NAME}",
-                Parameters={"commands": [f"systemctl restart {SERVICE_NAME}"]},
-                # Half the fleet at a time, so a restart does not take every instance down at once.
-                MaxConcurrency="50%",
-                MaxErrors="100%",
-            )
-            result["restart_command_id"] = response["Command"]["CommandId"]
-        else:
-            result["restart"] = "no in-service instances"
+        try:
+            if in_service:
+                response = ssm.send_command(
+                    InstanceIds=in_service[:50],
+                    DocumentName="AWS-RunShellScript",
+                    Comment=f"self-healing: restart {SERVICE_NAME}",
+                    Parameters={"commands": [f"systemctl restart {SERVICE_NAME}"]},
+                    # Half the fleet at a time, so a restart does not take every instance down at once.
+                    MaxConcurrency="50%",
+                    MaxErrors="100%",
+                )
+                result["restart_command_id"] = response["Command"]["CommandId"]
+            else:
+                result["restart"] = "no in-service instances"
+        except Exception as exc:
+            failures.append(f"restart: {exc!r}")
+            result["restart_error"] = repr(exc)
 
     if "scale_out" in ACTIONS:
-        desired = group["DesiredCapacity"]
-        target = min(desired + SCALE_STEP, group["MaxSize"])
-        if target > desired:
-            autoscaling.set_desired_capacity(
-                AutoScalingGroupName=ASG_NAME, DesiredCapacity=target, HonorCooldown=False
-            )
-            result["scaled_out"] = {"from": desired, "to": target}
-        else:
-            result["scale_out"] = f"already at max size {group['MaxSize']}"
+        try:
+            desired = group["DesiredCapacity"]
+            target = min(desired + SCALE_STEP, group["MaxSize"])
+            if target > desired:
+                autoscaling.set_desired_capacity(
+                    AutoScalingGroupName=ASG_NAME, DesiredCapacity=target, HonorCooldown=False
+                )
+                result["scaled_out"] = {"from": desired, "to": target}
+            else:
+                result["scale_out"] = f"already at max size {group['MaxSize']}"
+        except Exception as exc:
+            failures.append(f"scale_out: {exc!r}")
+            result["scale_out_error"] = repr(exc)
 
     print(json.dumps(result))
+    if failures:
+        raise RuntimeError("; ".join(failures))
     return result

@@ -11,12 +11,15 @@ chown techstream:techstream /var/log/techstream-app
 # World-readable so the CloudWatch agent can tail it.
 install -m 0644 -o techstream -g techstream /dev/null /var/log/techstream-app/app.log
 
-echo '${app_py_b64}' | base64 -d > /opt/techstream/app.py
+echo '${app_py_b64}' | base64 -d | gunzip > /opt/techstream/app.py
 chmod 0644 /opt/techstream/app.py
 
 # Root-owned and unreadable by others: it holds the chaos token. systemd reads it as root.
+# Tracing is off for these lines, or `set -x` would print the token into the cloud-init log.
+set +x
 install -m 0600 /dev/null /etc/techstream/app.env
 printf 'PORT=${app_port}\nCHAOS_TOKEN=%s\n' '${chaos_token}' > /etc/techstream/app.env
+set -x
 
 cat > /etc/systemd/system/techstream-app.service <<'UNIT'
 [Unit]
