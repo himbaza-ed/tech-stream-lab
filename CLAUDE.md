@@ -37,8 +37,9 @@ Brief: <https://github.com/AmaliTech-Training-Academy/DevOps-Labs/blob/main/AI%2
   `CHANGE-ME` placeholders that fail validation until replaced.
 - The ALB is HTTP only (no domain or certificate).
 - **Untested on real instances:** user data, the agent config and the systemd unit have only been
-  validated by `terraform validate`; `app.py` has not been run (no Python on the dev machine).
-  The first apply is the real test.
+  validated by `terraform validate`. `app.py` has been run locally (Python 3.12 on Windows) and
+  every endpoint exercised: auth, 500 injection, latency, CPU burn, reset, expiry. The first
+  apply is the real test of the rest.
 - `.terraform.lock.hcl` is not committed, matching finCorp-lab.
 
 **Not built yet:**

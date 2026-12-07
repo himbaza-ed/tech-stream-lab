@@ -80,11 +80,10 @@ def _reset_faults():
 def _start_cpu_burn(seconds, workers):
     with _lock:
         for _ in range(workers):
-            # `timeout` ends each worker on its own; /chaos/reset and a service
+            # Each worker stops itself at the deadline; /chaos/reset and a service
             # restart (which kills the whole cgroup) end them early.
-            _cpu_procs.append(
-                subprocess.Popen(["timeout", str(seconds), sys.executable, "-c", "while True: pass"])
-            )
+            burn = f"import time\nend = time.time() + {int(seconds)}\nwhile time.time() < end: pass"
+            _cpu_procs.append(subprocess.Popen([sys.executable, "-c", burn]))
 
 
 class Handler(BaseHTTPRequestHandler):
