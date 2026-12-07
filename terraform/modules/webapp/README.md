@@ -42,11 +42,11 @@ Fault injection needs the header `X-Chaos-Token: <chaos_token>`; without it ever
 | `POST /chaos/cpu?seconds=120&workers=2` | Burn CPU in child processes |
 | `POST /chaos/reset` | Clear every fault |
 
-Things to know when writing the chaos script:
+Things to know when using `scripts/chaos.py` (or calling the endpoints yourself):
 
 - **Faults are per instance and in memory.** The ALB sends each call to one instance, so a script
-  that wants every instance affected must call the endpoint repeatedly (or until `/chaos/status`
-  shows the fault on each `host`).
+  that wants every instance affected must call the endpoint repeatedly. `scripts/chaos.py` does
+  this until it has reached `--instances` distinct hosts.
 - **A restart of `techstream-app` clears the faults.** That is what makes the restart a real
   remediation. Errors and latency also expire after `duration` seconds (default 300, max 3600).
 - Example:
@@ -75,6 +75,7 @@ module "webapp" {
   vpc_id            = module.vpc.vpc_id
   public_subnet_ids = module.vpc.public_subnet_ids
 
+  app_source            = file("${path.module}/../app/app.py")
   allowed_ingress_cidrs = ["203.0.113.7/32"]
   chaos_token           = var.chaos_token
 
@@ -90,6 +91,7 @@ module "webapp" {
 | `vpc_id` | VPC to deploy into | `string` | n/a | yes |
 | `public_subnet_ids` | Public subnets in two or more AZs | `list(string)` | n/a | yes |
 | `allowed_ingress_cidrs` | Who may reach the ALB on port 80 | `list(string)` | n/a | yes |
+| `app_source` | Source of the web server script; the root passes `app/app.py` | `string` | n/a | yes |
 | `chaos_token` | Secret for the fault-injection endpoints (sensitive) | `string` | n/a | yes |
 | `instance_type` | Instance type | `string` | `"t3.micro"` | no |
 | `min_size` | ASG minimum | `number` | `2` | no |
@@ -118,7 +120,7 @@ module "webapp" {
 - **`desired_capacity` is ignored after creation** (`ignore_changes`), because scaling the group out
   is the remediation. There is deliberately **no target-tracking scaling policy**: it would
   fight the remediation and blur the demo. Nothing scales the group back in; reset
-  `desired_capacity` by hand (or `terraform apply -replace`) after a run.
+  `desired_capacity` by hand after a run (see `docs/chaos-drill-runbook.md`).
 - **HTTP only.** The lab has no domain or certificate, so the listener is plain HTTP on :80.
   The only secret on the wire is the chaos token. Keep `allowed_ingress_cidrs` narrow (your own
   `/32`), and treat the token as throwaway.
@@ -129,6 +131,6 @@ module "webapp" {
   README). Their security group allows no inbound traffic except from the ALB.
 - **The AMI floats.** It is the latest Amazon Linux 2023 at plan time, so a plan after AWS
   publishes a new image shows a launch template change and starts a rolling instance refresh.
-- **Not validated against a real instance yet.** Nothing here has been applied. The first apply
-  is where the agent install, the systemd unit and the log shipping get proven; check
+- **Not validated against a real instance yet.** Nothing here has been applied (the app itself
+  was run locally). The first apply is where the agent install, the systemd unit and the log shipping get proven; check
   `/var/log/cloud-init-output.log` on an instance if the ALB health check never goes green.

@@ -7,7 +7,6 @@ Lab brief: [DevOps-Labs / TechStream](https://github.com/AmaliTech-Training-Acad
 
 ![Architecture](docs/diagrams/architecture.png)
 
-
 ## Status against the brief
 
 | Brief requirement | Where |
@@ -96,7 +95,8 @@ instances. Details in the [webapp README](terraform/modules/webapp/README.md).
 
 ## Deploying
 
-Requires Terraform >= 1.5 and AWS credentials for the target account.
+Requires Terraform >= 1.5 and AWS credentials for the target account. The scripts need Python 3
+(`chaos.py` uses only the standard library; the insight export needs `boto3`).
 
 ```sh
 cd terraform
@@ -119,12 +119,13 @@ Outputs: `alb_dns_name` (the app is at `http://<alb_dns_name>/`), `asg_name`, `l
 Then run the drill in [`docs/chaos-drill-runbook.md`](docs/chaos-drill-runbook.md). In short:
 
 ```sh
-export ALB_DNS_NAME=$(terraform output -raw alb_dns_name)
+# from the repo root
+export ALB_DNS_NAME=$(terraform -chdir=terraform output -raw alb_dns_name)
 export CHAOS_TOKEN=<your chaos_token>
 python scripts/chaos.py errors --rate 0.9 --duration 600   # watch the alarm fire and the stack heal
 ```
 
-Tear down with `terraform destroy`.
+Tear down with `terraform destroy` (from `terraform/`).
 
 ## Notes
 

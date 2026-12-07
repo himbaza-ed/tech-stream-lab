@@ -1,7 +1,7 @@
 # Chaos drill runbook
 
 Proves the loop end to end: fault, alarm, automatic fix, then DevOps Guru's view of it.
-Run it after `terraform apply` (from `terraform/`). All commands run from the repo root.
+Run it after `terraform apply`. All commands run from the repo root.
 
 ## 0. Setup
 
