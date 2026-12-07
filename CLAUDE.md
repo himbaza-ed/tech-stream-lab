@@ -7,15 +7,45 @@ Brief: <https://github.com/AmaliTech-Training-Academy/DevOps-Labs/blob/main/AI%2
 
 ## State of this repo
 
-**Built:** the root Terraform skeleton only — `providers.tf`, `variables.tf`, `versions.tf`,
-`terraform.tfvars.example`, and an empty `modules/` directory. No resources exist.
+**Built (foundation, on branch `foundation-vpc-webapp`; `fmt` and `validate` pass, never planned or applied):**
 
-**Not built yet — everything the brief asks for:**
+- Root wiring: `providers.tf`, `variables.tf`, `versions.tf`, `main.tf`, `outputs.tf`,
+  `terraform.tfvars.example`.
+- `modules/vpc/` — VPC, two **public** subnets, internet gateway, public route table, default
+  security group stripped of rules. **No NAT gateway and no private subnets**, deliberately
+  (cost); instances sit in public subnets and security groups keep them closed.
+- `modules/webapp/` — the app to monitor: ASG (min 2, desired 2, max 4) behind an internet-facing
+  ALB, Amazon Linux 2023, CloudWatch agent (memory + disk, aggregated by `AutoScalingGroupName`),
+  app log shipped to a log group. The buggy server is `modules/webapp/files/app.py` (stdlib
+  Python, systemd unit `techstream-app`). Outputs: `alb_dns_name`, `asg_name`,
+  `log_group_name`, plus `alb_arn_suffix`, `target_group_arn_suffix`, `service_name` for the
+  alarms and remediation.
 
-- An application to monitor (the brief suggests a deliberately buggy web server)
-- **Golden Signals monitoring** — latency, traffic, errors, saturation — dashboarded in
-  CloudWatch or Prometheus/Grafana
-- A **chaos script** that spikes CPU or forces HTTP 500s
+**Facts later work must respect:**
+
+- **Tags on ASG instances:** `default_tags` do not reach instances the ASG launches. The root
+  passes `Project`/`CostCenter` into each module's `tags`, and `webapp` applies them to the launch
+  template and ASG tags. Remediation code must scope by these tags.
+- **Fault injection:** `app.py` has `POST /chaos/errors|latency|cpu|reset` and
+  `GET /chaos/status`, gated by the `X-Chaos-Token` header (root variable `chaos_token`). State is
+  **per instance, in memory**, so the chaos script must hit the ALB repeatedly to cover every
+  instance; restarting `techstream-app` clears it. `/health` is exempt from injection, on
+  purpose: chaos should surface as 5xx for the alarm, not as the ALB replacing instances.
+- **`desired_capacity` is `ignore_changes`**, because scaling out is the remediation. No
+  target-tracking policy exists, deliberately. Nothing scales back in.
+- `allowed_ingress_cidrs` and `chaos_token` have **no defaults**; the example file holds
+  `CHANGE-ME` placeholders that fail validation until replaced.
+- The ALB is HTTP only (no domain or certificate).
+- **Untested on real instances:** user data, the agent config and the systemd unit have only been
+  validated by `terraform validate`; `app.py` has not been run (no Python on the dev machine).
+  The first apply is the real test.
+- `.terraform.lock.hcl` is not committed, matching finCorp-lab.
+
+**Not built yet:**
+
+- **Golden Signals dashboard** — latency, traffic, errors, saturation — in CloudWatch
+  (metrics sources are listed in `modules/webapp/README.md`)
+- A **chaos script** that drives the `/chaos/*` endpoints (CPU spike or forced HTTP 500s)
 - A **CloudWatch alarm** firing when error rate exceeds 5%
 - An **EventBridge rule** connected to that alarm
 - A **Lambda function or SSM Run Command** that restarts the service or scales the ASG out
@@ -54,7 +84,8 @@ description instead of the brief, and missed requirements the brief states expli
   `main.tf`, `variables.tf`, `outputs.tf`, `versions.tf`, `README.md`.
 - The `terraform {}` block goes in `versions.tf`, never in `main.tf`.
 - `required_version >= 1.5`, AWS provider `~> 5.0`.
-- The repo root holds only `providers.tf`, `variables.tf`, `versions.tf` and module calls.
+- The repo root holds only `providers.tf`, `variables.tf`, `versions.tf`, `outputs.tf` and module calls
+  (in `main.tf`).
 - `*.tfvars` is gitignored; `terraform.tfvars.example` is committed and documents the inputs.
 - Prefer hardcoding a security-critical setting over exposing it as a variable someone can
   set wrong (for example `storage_encrypted`, `publicly_accessible`, ECR tag immutability).
